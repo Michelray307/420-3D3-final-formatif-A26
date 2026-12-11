@@ -7,12 +7,30 @@
 # Votre travail : le réusiner en appliquant les patrons appris.
 # ============================================================
 
+# Interface ComposantAudio(Composite) — pour Chanson, Album et Playlist
+
+from abc import ABC, abstractmethod
+class ComposantAudio(ABC):
+    @abstractmethod
+    def duree_totale(self) -> float:
+        pass
+
+    @abstractmethod
+    def nombre_pistes(self) -> int:
+        pass
+
+    @abstractmethod
+    def afficher(self, indent: int = 0) -> None:
+        pass
+
+
+
 
 # ============================================================
-# Chanson
+# Chanson la Feuille (différent des autre composant)
 # ============================================================
 
-class Chanson:
+class Chanson(ComposantAudio):
     def __init__(self, titre: str, artiste: str, duree: float):
         self._titre   = titre
         self._artiste = artiste
@@ -34,50 +52,67 @@ class Chanson:
         prefix = "  " * indent
         mins, secs = divmod(int(self._duree), 60)
         print(f"{prefix}🎵 {self._titre} — {self._artiste}  ({mins}:{secs:02d})")
+# Interface Composite — pour Album et Playlist (contient des enfants)
+class Composite(ComposantAudio):
+    def __init__(self):
+        self._enfants = []
+
+    def ajouter(self, composant: ComposantAudio) -> None:
+        self._enfants.append(composant)
+
+    def duree_totale(self) -> float:
+        total = 0.0
+        for enfant in self._enfants:
+            total += enfant.duree_totale()
+        return total
+
+    def nombre_pistes(self) -> int:
+        count = 0
+        for enfant in self._enfants:
+            count += enfant.nombre_pistes()
+        return count
+
+    def afficher(self, indent: int = 0) -> None:
+        prefix = "  " * indent
+        mins, secs = divmod(int(self.duree_totale()), 60)
+        print(f"{prefix}Composite ({mins}:{secs:02d} / {self.nombre_pistes()} pistes)")
+        for enfant in self._enfants:
+            enfant.afficher(indent + 1)
 
 
 # ============================================================
 # Album
 # ============================================================
 
-class Album:
+class Album(Composite):
     def __init__(self, titre: str, artiste: str):
         self._titre    = titre
         self._artiste  = artiste
-        self._chansons = []   # contient uniquement des Chanson
+        super().__init__()   # contient uniquement des Chanson
 
     @property
     def titre(self) -> str:
         return self._titre
+    @property
+    def artiste(self) -> str:
+        return self._artiste
 
-    def ajouter(self, chanson: Chanson) -> None:
-        self._chansons.append(chanson)
-
-    def duree_totale(self) -> float:
-        total = 0.0
-        for c in self._chansons:
-            total += c._duree   # accès direct à l'attribut privé — pas idéal
-        return total
-
-    def nombre_pistes(self) -> int:
-        return len(self._chansons)   # suppose que chaque élément est une Chanson
 
     def afficher(self, indent: int = 0) -> None:
         prefix = "  " * indent
         mins, secs = divmod(int(self.duree_totale()), 60)
         print(f"{prefix}💿 {self._titre} — {self._artiste}  ({mins}:{secs:02d} / {self.nombre_pistes()} pistes)")
-        for c in self._chansons:
+        for c in self._enfants:
             c.afficher(indent + 1)
 
 
 # ============================================================
 # Playlist
 # ============================================================
-
-class Playlist:
+class Playlist(Composite):
     def __init__(self, nom: str):
         self._nom      = nom
-        self._elements = []   # peut contenir des Chanson, Album ou Playlist
+        super().__init__()   # contient des Chanson, Album ou Playlist
 
     @property
     def nom(self) -> str:
